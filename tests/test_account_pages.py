@@ -44,10 +44,11 @@ function makePage({fetch, inputs = [], search = '', storage = new Map()}) {
     if (!elements.has(id)) elements.set(id, makeElement('div'));
     return elements.get(id);
   };
-  const page = {get, replaced: [], alerts: [], storage, listeners: {}};
+  const page = {get, replaced: [], alerts: [], storage, listeners: {}, windowListeners: {}};
   page.context = {
     console, setImmediate, URLSearchParams,
     alert: message => page.alerts.push(message),
+    addEventListener(type, handler) { (page.windowListeners[type] ||= []).push(handler); },
     fetch,
     location: {search, href: '', replace(path) { page.replaced.push(path); }},
     localStorage: {
@@ -180,7 +181,7 @@ class AccountPageTests(unittest.TestCase):
     {type: 'True/False', question: 'Second?', choices: {}, topic: 'Page 1'}
   ]};
   const submitted = [];
-  const server = {me: 200, quiz: 200, submit: 200, down: false, submitGate: null};
+  const server = {me: 200, quiz: 200, submit: 200, down: false, submitDown: false, submitGate: null};
   const fetch = async (path, options = {}) => {
     if (path === '/api/me') return reply(server.me, {email: 'student@mavs.uta.edu'});
     if (path.startsWith('/api/quiz/q')) {
@@ -189,6 +190,7 @@ class AccountPageTests(unittest.TestCase):
       return reply(server.quiz, server.quiz === 200 ? quiz : {error: 'x'});
     }
     if (path === '/api/quiz/submit') {
+      if (server.submitDown) throw new TypeError('Failed to fetch');
       submitted.push(JSON.parse(options.body));
       if (server.submitGate) await server.submitGate;
       if (server.submit === 401) return reply(401, {error: 'Log in to continue.'});
@@ -229,6 +231,14 @@ class AccountPageTests(unittest.TestCase):
   assert.equal(submit.disabled, false);
   assert.equal(submit.hidden, false);
 
+  // No connection on Submit: a plain message, and Submit can be pressed again.
+  server.submitDown = true;
+  page.alerts.length = 0;
+  await submit.click();
+  assert.deepEqual(page.alerts, ['The server is not responding. Try again in a minute.']);
+  assert.equal(submit.disabled, false);
+  server.submitDown = false;
+
   // A double click grades once, and the results stay visible with the time taken.
   server.submit = 200;
   page.get('results').hidden = true;  // hidden in the page markup until a quiz is graded
@@ -261,6 +271,18 @@ class AccountPageTests(unittest.TestCase):
   previous.click(); previous.click();
   assert.deepEqual(shown(), [true, false]);
   assert.deepEqual([previous.hidden, next.hidden, submit.hidden], [true, false, true]);
+
+  // While grading, Previous and Next do nothing; afterwards only the results show.
+  next.click();
+  let releaseTwo;
+  server.submitGate = new Promise(resolve => { releaseTwo = resolve; });
+  const grading = submit.click();
+  assert.equal(previous.disabled, true);
+  assert.equal(next.disabled, true);
+  releaseTwo(); await grading;
+  server.submitGate = null;
+  assert.deepEqual([previous.hidden, next.hidden, submit.hidden], [true, true, true]);
+  assert.deepEqual(shown(), [true, true]);
 
   // Session ended before Begin: go to login instead of saying the quiz is missing.
   server.quiz = 401;
@@ -369,6 +391,18 @@ class AccountPageTests(unittest.TestCase):
   page = open();
   await flush(); await flush(); await flush();
   assert.deepEqual(page.replaced, ['login.html']);
+  // Back after Sign Out can restore a cached page without running it again.
+  server.me = 200;
+  page = open();
+  await flush(); await flush(); await flush();
+  server.me = 401;
+  page.windowListeners.pageshow.forEach(handler => handler({persisted: false}));
+  await flush();
+  assert.deepEqual(page.replaced, []);
+  page.windowListeners.pageshow.forEach(handler => handler({persisted: true}));
+  await flush(); await flush();
+  assert.deepEqual(page.replaced, ['login.html']);
+
   server.me = 404;
   page = open();
   await flush(); await flush(); await flush();

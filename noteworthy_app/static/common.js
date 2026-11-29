@@ -22,7 +22,8 @@
 
 
   async function api(path, body) {
-    const response = await fetch(path, {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const response = await fetch(path, {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)})
+      .catch(() => { throw new Error('The server is not responding. Try again in a minute.'); });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || 'The server is not responding. Try again in a minute.');
     return data;

@@ -48,6 +48,12 @@
       return response.ok ? response.json() : null;
     })
     .catch(() => null);
+  // Back after Sign Out can restore this page from the back/forward cache: check again.
+  addEventListener('pageshow', event => {
+    if (event.persisted) {
+      fetch('/api/me').then(response => { if (response.status === 401) location.replace('login.html'); }).catch(() => {});
+    }
+  });
   let selectedDocument = null;
   let currentQuizId = null;
   let storedDocuments = [];

@@ -103,6 +103,12 @@
 <script>
     // With accounts on, a visitor who is not logged in goes to the login page.
     fetch('/api/me').then(response => { if (response.status === 401) location.replace('login.html'); }).catch(() => {});
+    // Back after Sign Out can restore this page from the back/forward cache: check again.
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) {
+            fetch('/api/me').then(response => { if (response.status === 401) location.replace('login.html'); }).catch(() => {});
+        }
+    });
     let currentQuestion = 0;
     let totalQuestions = 0;
     let startedAt = 0;
@@ -132,7 +138,8 @@
   const $ = id => document.getElementById(id);
 
     async function api(path, body) {
-      const response = await fetch(path, {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)});
+      const response = await fetch(path, {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)})
+        .catch(() => { throw new Error('The server is not responding. Try again in a minute.'); });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         const error = new Error(data.error || 'The server is not responding. Try again in a minute.');
@@ -247,7 +254,8 @@
                 submit.onclick = async () => {
                     // One submission at a time: a double click must not grade twice.
                     if (submit.disabled) return;
-                    submit.disabled = true;
+                    // No paging while grading, so the questions stay as they are.
+                    submit.disabled = true; previous.disabled = true; next.disabled = true;
                     const answers = readers.map(read => read());
                     try {
                         const graded = await api('/api/quiz/submit', {quiz_id: quiz.quiz_id, learner_id: learnerId, answers});
@@ -265,13 +273,14 @@
                         });
 
                         previous.hidden = true;
+                        next.hidden = true;
                         submit.hidden = true;
 
                         results(graded.correct, graded.total);
                         showScores(graded.topic_scores);
 
                     } catch (error) {
-                        submit.disabled = false;
+                        submit.disabled = false; previous.disabled = false; next.disabled = false;
                         // Keep the answers on the page so the student can submit again.
                         if (error.status === 401) {
                             alert('Your session ended. Log in again in another tab, then press Submit again.');

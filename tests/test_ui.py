@@ -42,6 +42,7 @@ const server = {
 };
 const selectedAnswers = new Map([[0, {value: '1'}]]);
 const context = {
+  addEventListener() {},
   // getRandomValues is available on HTTP LAN addresses where randomUUID is absent.
   crypto: {getRandomValues: bytes => bytes.fill(0xaa)},
   document: {

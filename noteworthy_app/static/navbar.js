@@ -12,6 +12,14 @@
         })
         .catch(() => null);
 
+    // Back after Sign Out can bring this page back from the browser's back/forward cache
+    // without running it again, so check the session once more.
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) {
+            fetch('/api/me').then(response => { if (response.status === 401) location.replace('login.html'); }).catch(() => {});
+        }
+    });
+
     document.addEventListener("DOMContentLoaded", () => {
         fetch('navbar.html')
             .then(response => response.text())
