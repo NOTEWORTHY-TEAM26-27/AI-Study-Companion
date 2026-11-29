@@ -12,6 +12,7 @@ services:
       DATABASE_URL: postgresql://noteworthy:${POSTGRES_PASSWORD:-noteworthy-local}@db:5432/noteworthy
       OLLAMA_URL: ${COMPOSE_OLLAMA_URL:-http://host.docker.internal:11434/api/generate}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      TRANSCRIPTION_URL: ${COMPOSE_TRANSCRIPTION_URL:-http://transcription:8001/transcribe}
       RETRIEVAL: ${RETRIEVAL:-embedding}
       CLASS_CODE: ${CLASS_CODE:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-}
@@ -43,6 +44,23 @@ services:
       retries: 12
       start_period: 30s
 
+  # Speech-to-text service using faster-whisper.
+  transcription:
+    build: ./transcription_service
+    profiles:
+      - transcription
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - whisper_models:/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
 volumes:
   documents:
   database:
+  whisper_models:
