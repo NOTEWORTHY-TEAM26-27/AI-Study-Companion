@@ -1,9 +1,11 @@
 import json
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from noteworthy_app import transcription
 from noteworthy_app.transcription import (
     get_or_create_transcript,
 )
@@ -101,6 +103,28 @@ class TestTranscription(unittest.TestCase):
         )
 
         self.assertEqual(mock_transcribe.call_count, 2)
+
+    def test_cached_transcript_does_not_wait_for_a_running_transcription(self):
+        with patch(
+            "noteworthy_app.transcription.transcribe_recording",
+            return_value=self.sample_transcript.copy(),
+        ):
+            get_or_create_transcript(self.data_dir, self.audio)
+
+        # Another recording is being transcribed and holds the lock.
+        results = []
+        transcription._cache_lock.acquire()
+        try:
+            worker = threading.Thread(
+                target=lambda: results.append(get_or_create_transcript(self.data_dir, self.audio))
+            )
+            worker.start()
+            worker.join(timeout=2)
+            self.assertFalse(worker.is_alive())
+        finally:
+            transcription._cache_lock.release()
+        worker.join()
+        self.assertEqual(results[0]["text"], "This is a test lecture.")
 
 
 if __name__ == "__main__":

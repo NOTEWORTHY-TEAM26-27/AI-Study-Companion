@@ -46,6 +46,11 @@ def get_or_create_transcript(
     recording_id = hashlib.sha256(hash_input).hexdigest()
     transcript_path = cache_dir / f"{recording_id}.json"
 
+    # A finished transcript is written with an atomic replace, so it can be read without the
+    # lock; the lock only stops two requests from transcribing the same recording at once.
+    if transcript_path.exists():
+        return json.loads(transcript_path.read_text(encoding="utf-8"))
+
     with _cache_lock:
         if transcript_path.exists():
             return json.loads(transcript_path.read_text(encoding="utf-8"))

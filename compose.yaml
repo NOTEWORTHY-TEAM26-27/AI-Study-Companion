@@ -49,6 +49,9 @@ services:
     build: ./transcription_service
     profiles:
       - transcription
+    # An out-of-memory error stops only this container, and it starts again by itself.
+    mem_limit: 2g
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8001:8001"
     volumes:
