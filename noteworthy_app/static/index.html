@@ -41,7 +41,13 @@
 <section style="margin-top:18px"><h2>To Dashboard</h2><a href="./dashboard.html" target="_blank">Index</a></section>
 <script>
   // With accounts on, a visitor who is not logged in goes to the login page.
-  fetch('/api/me').then(response => { if (response.status === 401) location.replace('login.html'); }).catch(() => {});
+  // Logged in: the server returns only this student's documents, so no browser filter is needed.
+  const accountState = fetch('/api/me')
+    .then(response => {
+      if (response.status === 401) { location.replace('login.html'); return null; }
+      return response.ok ? response.json() : null;
+    })
+    .catch(() => null);
   let selectedDocument = null;
   let currentQuizId = null;
   let storedDocuments = [];
@@ -131,7 +137,8 @@
       const response = await fetch('/api/documents');
       if (!response.ok) throw new Error('Could not load your documents.');
       const mine = myDocumentIds();
-      renderDocuments(((await response.json()).documents || []).filter(item => mine.has(item.id)));
+      const items = (await response.json()).documents || [];
+      renderDocuments((await accountState) ? items : items.filter(item => mine.has(item.id)));
       if (!selectedDocument) {
         let savedId;
         try { savedId = localStorage.getItem(SELECTED_DOCUMENT_KEY); } catch (error) { /* storage unavailable */ }

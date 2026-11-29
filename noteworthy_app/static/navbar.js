@@ -28,7 +28,16 @@
             document.getElementById('profile-name').textContent = account.email;
             document.getElementById('sign-out').onclick = async event => {
                 event.preventDefault();
-                await fetch('/api/logout', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}).catch(() => {});
+                const response = await fetch('/api/logout', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}).catch(() => null);
+                if (!response || !response.ok) {
+                    alert('Could not sign out. Try again.');
+                    return;
+                }
+                // Forget this browser's document choices so the next person starts clean.
+                try {
+                    localStorage.removeItem('noteworthy-selected-document');
+                    localStorage.removeItem('noteworthy-my-documents');
+                } catch (error) { /* storage unavailable */ }
                 location.replace('login.html');
             };
         });

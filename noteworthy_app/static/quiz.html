@@ -80,7 +80,7 @@
         <label class="large-text" id="question-total">5 / 5</label>
         <header></header>
         <label>Time:</label>
-        <label class="large-text">00:00</label>
+        <label class="large-text" id="quiz-time">00:00</label>
     </div>
     <div class="result-info" style="margin-left:48px">
         <button id="endQuiz" data-url="./study.html">Return to Study</button>
@@ -101,8 +101,11 @@
 <label id="test-print"></label>
 
 <script>
+    // With accounts on, a visitor who is not logged in goes to the login page.
+    fetch('/api/me').then(response => { if (response.status === 401) location.replace('login.html'); }).catch(() => {});
     let currentQuestion = 0;
     let totalQuestions = 0;
+    let startedAt = 0;
 
     let selectedDocument = null;
     let currentQuizId = null;
@@ -131,25 +134,38 @@
     async function api(path, body) {
       const response = await fetch(path, {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)});
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'The server is not responding. Try again in a minute.');
+      if (!response.ok) {
+        const error = new Error(data.error || 'The server is not responding. Try again in a minute.');
+        error.status = response.status;
+        throw error;
+      }
       return data;
     }
 
+    function quizNotFound() {
+        const container = $('quiz'); container.replaceChildren();
+        const message = document.createElement('p');
+        message.textContent = 'Quiz not found. Generate a new quiz from the Study page.';
+        const back = document.createElement('a'); back.href = './study.html'; back.textContent = 'Back to Study';
+        container.append(message, back);
+    }
 
-    $("startQuiz").onclick = async () => { 
+
+    $("startQuiz").onclick = async () => {
         $("quiz-prep").remove();
         try {
             const params = new URLSearchParams(window.location.search);
             currentQuizId = params.get('quizId');
             let quiz = null;
-            try { quiz = JSON.parse(localStorage.getItem(currentQuizId)); } catch (error) { /* storage unavailable */ }
-            if (!quiz && currentQuizId) {
-                // Not saved in this browser: ask the server for the same quiz, without answer keys.
+            if (currentQuizId) {
+                // The server checks who owns the quiz and sends it without answer keys.
                 const response = await fetch('/api/quiz/' + encodeURIComponent(currentQuizId), {headers: {'X-Learner-Id': learnerId}});
+                if (response.status === 401) { location.replace('login.html'); return; }
                 if (response.ok) quiz = await response.json();
             }
-            if (!quiz) alert('Quiz not found. Generate a new quiz from the Study page.');
+            if (!quiz || !quiz.questions || !quiz.questions.length) { quizNotFound(); return; }
             if (quiz) {
+                startedAt = Date.now();
                 const questions = quiz.questions;
                 const container = $('quiz'); container.replaceChildren();
                 const readers = questions.map((item, index) => {
@@ -196,7 +212,8 @@
                 previous.textContent = 'Previous'; next.textContent = 'Next';
 
                 previous.onclick = () => {
-                    if (currentQuestion == totalQuestions - 1) { 
+                    if (currentQuestion <= 0) return;
+                    if (currentQuestion == totalQuestions - 1) {
                         next.hidden = !next.hidden; submit.hidden = !submit.hidden;
                     }
                     currentQuestion--;
@@ -209,6 +226,7 @@
                 }
                 previous.hidden = !previous.hidden;
                 next.onclick = () => {
+                    if (currentQuestion >= totalQuestions - 1) return;
                     if (currentQuestion == 0) { previous.hidden = !previous.hidden; }
                     currentQuestion++;
                     if (currentQuestion == totalQuestions - 1) { 
@@ -220,6 +238,8 @@
                 }
                 container.append(previous); container.append(next);
                 document.getElementById('q0').hidden = !document.getElementById('q0').hidden;
+                // A one-question quiz has nothing to page through: show Submit right away.
+                if (totalQuestions === 1) { next.hidden = true; submit.hidden = false; }
 
                 submit.onclick = async () => {
                     const answers = readers.map(read => read());
@@ -241,13 +261,14 @@
                             radio.disabled = true;
                         });
 
-                        previous.hidden = !previous.hidden;
-                        submit.hidden = !submit.hidden;
+                        previous.hidden = true;
+                        submit.hidden = true;
 
                         results(graded.correct, graded.total);
                         showScores(graded.topic_scores);
 
                     } catch (error) {
+                        if (error.status === 401) { location.replace('login.html'); return; }
                         alert(error.message);
                     }
                 };
@@ -301,6 +322,9 @@
 
         const progressBar = document.querySelector('.radial-progress');
         setMainScore(progressBar, score);
+
+        const seconds = startedAt ? Math.round((Date.now() - startedAt) / 1000) : 0;
+        $("quiz-time").textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
         $("endQuiz").disabled = false;
     }
 

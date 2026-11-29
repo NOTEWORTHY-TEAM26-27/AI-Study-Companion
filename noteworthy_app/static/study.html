@@ -124,9 +124,10 @@
       const row = document.createElement('div'); row.className = 'document';
       const text = document.createElement('span');
       const status = uploadedDocument.status || 'ready';
-      const parts = [uploadedDocument.name];
+      // Documents with the same name are told apart by a short ID in the name cell.
+      const sameName = uploadedDocument.id && nameCounts.get(uploadedDocument.name) > 1;
+      const parts = [uploadedDocument.name + (sameName ? ` (ID ${uploadedDocument.id.slice(0, 6)})` : '')];
 
-      if (uploadedDocument.id && nameCounts.get(uploadedDocument.name) > 1) parts.push(`ID ${uploadedDocument.id.slice(0, 6)}`);
       if (uploadedDocument.passages !== undefined) parts.push(`${uploadedDocument.passages} passages`);
       parts.push(status === 'failed' && uploadedDocument.error ? `Failed: ${uploadedDocument.error}` : STATUS_LABELS[status] || status);
 
@@ -207,6 +208,9 @@
       if (!selectedDocument) {
         let savedId;
         try { savedId = localStorage.getItem(SELECTED_DOCUMENT_KEY); } catch (error) { /* storage unavailable */ }
+        // Coming back from a quiz keeps the same PDF selected, with its scores.
+        const restored = storedDocuments.find(item => item.id === savedId) || storedDocuments[0];
+        if (restored) selectDocument(restored);
       }
       
     } catch (error) {
@@ -242,6 +246,7 @@
       } catch (error) {
         const message = error.message || 'Upload failed. Try again.';
         pending.status = 'failed'; pending.error = message;
+        $('status').textContent = message;
         renderDocuments(storedDocuments);
       }
       finally { $('uploadButton').disabled = false; }
@@ -275,7 +280,7 @@
       const documentId = selectedDocument.id;
       quizBusy = true;
       const result = await api('/api/quiz', {document_id: documentId});
-      localStorage.setItem(result.quiz_id, JSON.stringify(result));
+      // quiz.html loads the quiz from the server, which checks who owns it.
       $("makeQuiz").dataset.url = "./quiz.html?quizId=" + result.quiz_id
       
       window.location.href = $("makeQuiz").dataset.url;

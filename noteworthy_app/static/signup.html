@@ -89,6 +89,8 @@ const warning = document.getElementById("status");
 async function api(path, body) {
     const response = await fetch(path, {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)});
     const data = await response.json().catch(() => ({}));
+    // 404 means this server runs without accounts (no class code set).
+    if (response.status === 404) throw new Error('Sign-up is not turned on for this server.');
     if (!response.ok) throw new Error(data.error || 'The server is not responding. Try again in a minute.');
     return data;
 }
@@ -117,6 +119,9 @@ signUp.onclick = async () => {
     }
 }
 
+document.querySelectorAll("input").forEach(input => input.addEventListener("keydown", event => {
+    if (event.key === "Enter") signUp.click();
+}));
 
 
 </script>
