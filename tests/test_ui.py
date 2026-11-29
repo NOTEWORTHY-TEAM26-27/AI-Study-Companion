@@ -42,6 +42,7 @@ const server = {
 };
 const selectedAnswers = new Map([[0, {value: '1'}]]);
 const context = {
+  addEventListener() {},
   // getRandomValues is available on HTTP LAN addresses where randomUUID is absent.
   crypto: {getRandomValues: bytes => bytes.fill(0xaa)},
   document: {
@@ -65,6 +66,8 @@ const context = {
     }
   },
   async fetch(path, options = {}) {
+    // Accounts are off in this test, as on staging before the login screens: /api/me is 404.
+    if (path === '/api/me') return {ok: false, status: 404, json: async () => ({error: 'Not found.'})};
     if (path === '/api/documents') return {ok: true, json: async () => ({documents: server.documents})};
     if (path.startsWith('/api/progress?')) {
       const params = new URL('http://local' + path).searchParams;

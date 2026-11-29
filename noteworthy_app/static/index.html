@@ -38,7 +38,22 @@
 <section style="margin-top:18px"><h2>Source passages</h2><div id="sources" class="muted">Sources for the answer appear here.</div></section>
 <section style="margin-top:18px"><h2>Practice quiz</h2><p class="muted">Multiple choice, true/false, fill-in-the-blank, and short-answer questions generated from the uploaded PDF. Each answer links to its source paragraph.</p><button id="makeQuiz" disabled>Generate a quiz</button><div id="quiz"></div><p id="quizResult" role="status"></p></section>
 <section style="margin-top:18px"><h2>Scores by topic</h2><div id="topicScores"></div></section>
+<section style="margin-top:18px"><h2>To Dashboard</h2><a href="./dashboard.html" target="_blank">Index</a></section>
 <script>
+  // With accounts on, a visitor who is not logged in goes to the login page.
+  // Logged in: the server returns only this student's documents, so no browser filter is needed.
+  const accountState = fetch('/api/me')
+    .then(response => {
+      if (response.status === 401) { location.replace('login.html'); return null; }
+      return response.ok ? response.json() : null;
+    })
+    .catch(() => null);
+  // Back after Sign Out can restore this page from the back/forward cache: check again.
+  addEventListener('pageshow', event => {
+    if (event.persisted) {
+      fetch('/api/me').then(response => { if (response.status === 401) location.replace('login.html'); }).catch(() => {});
+    }
+  });
   let selectedDocument = null;
   let currentQuizId = null;
   let storedDocuments = [];
@@ -128,7 +143,8 @@
       const response = await fetch('/api/documents');
       if (!response.ok) throw new Error('Could not load your documents.');
       const mine = myDocumentIds();
-      renderDocuments(((await response.json()).documents || []).filter(item => mine.has(item.id)));
+      const items = (await response.json()).documents || [];
+      renderDocuments((await accountState) ? items : items.filter(item => mine.has(item.id)));
       if (!selectedDocument) {
         let savedId;
         try { savedId = localStorage.getItem(SELECTED_DOCUMENT_KEY); } catch (error) { /* storage unavailable */ }
