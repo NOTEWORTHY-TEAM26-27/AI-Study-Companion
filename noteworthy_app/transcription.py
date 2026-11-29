@@ -18,15 +18,11 @@ def transcribe_recording(audio_bytes: bytes) -> dict:
     request = urllib.request.Request(
         url,
         data=audio_bytes,
-        headers={
-            "Content-Type": "application/octet-stream"
-        },
+        headers={"Content-Type": "application/octet-stream"},
         method="POST",
     )
 
-    with urllib.request.urlopen(
-        request, timeout=18000
-    ) as response:
+    with urllib.request.urlopen(request, timeout=18000) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
@@ -52,9 +48,7 @@ def get_or_create_transcript(
 
     with _cache_lock:
         if transcript_path.exists():
-            return json.loads(
-                transcript_path.read_text(encoding="utf-8")
-            )
+            return json.loads(transcript_path.read_text(encoding="utf-8"))
 
         transcript = transcribe_recording(audio_bytes)
         transcript["recording_id"] = recording_id
@@ -67,9 +61,7 @@ def get_or_create_transcript(
 
         try:
             with temporary:
-                temporary.write(
-                    json.dumps(transcript).encode("utf-8")
-                )
+                temporary.write(json.dumps(transcript).encode("utf-8"))
 
             Path(temporary.name).replace(transcript_path)
 

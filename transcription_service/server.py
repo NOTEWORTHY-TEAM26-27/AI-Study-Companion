@@ -49,7 +49,7 @@ def transcribe_audio(audio_bytes):
     whisper = get_model()
 
     for start in range(0, len(audio), chunk_size):
-        chunk = audio[start:start + chunk_size]
+        chunk = audio[start : start + chunk_size]
         offset = start / SAMPLE_RATE
 
         logger.info(
@@ -64,26 +64,22 @@ def transcribe_audio(audio_bytes):
         )
 
         for segment in segments:
-            transcript_segments.append({
-                "start": round(segment.start + offset, 3),
-                "end": round(
-                    min(segment.end + offset, duration), 3
-                ),
-                "text": segment.text.strip(),
-            })
+            transcript_segments.append(
+                {
+                    "start": round(segment.start + offset, 3),
+                    "end": round(min(segment.end + offset, duration), 3),
+                    "text": segment.text.strip(),
+                }
+            )
 
     return {
         "duration": round(duration, 3),
-        "text": " ".join(
-            segment["text"]
-            for segment in transcript_segments
-        ),
+        "text": " ".join(segment["text"] for segment in transcript_segments),
         "segments": transcript_segments,
     }
 
 
 class TranscriptionHandler(BaseHTTPRequestHandler):
-
     def send_json(self, status, data):
         response = json.dumps(data).encode("utf-8")
 
@@ -105,9 +101,7 @@ class TranscriptionHandler(BaseHTTPRequestHandler):
             return
 
         try:
-            length = int(
-                self.headers.get("Content-Length", "0")
-            )
+            length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             self.send_json(400, {"error": "Invalid content length"})
             return
