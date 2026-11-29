@@ -40,6 +40,8 @@
 <section style="margin-top:18px"><h2>Scores by topic</h2><div id="topicScores"></div></section>
 <section style="margin-top:18px"><h2>To Dashboard</h2><a href="./dashboard.html" target="_blank">Index</a></section>
 <script>
+  // With accounts on, a visitor who is not logged in goes to the login page.
+  fetch('/api/me').then(response => { if (response.status === 401) location.replace('login.html'); }).catch(() => {});
   let selectedDocument = null;
   let currentQuizId = null;
   let storedDocuments = [];

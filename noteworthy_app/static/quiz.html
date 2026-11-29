@@ -26,6 +26,7 @@
     stroke: #e6e6e6;
     }
     .radial-progress .fill {
+    --circumference: 439.82;
     stroke: #000000; stroke-dasharray: var(--circumference);
     stroke-dashoffset: calc(var(--circumference) - (var(--circumference) * var(--progress)) / 100);
     transition: stroke-dashoffset 0.6s ease-in-out;
@@ -140,7 +141,14 @@
         try {
             const params = new URLSearchParams(window.location.search);
             currentQuizId = params.get('quizId');
-            const quiz = JSON.parse(localStorage.getItem(currentQuizId));
+            let quiz = null;
+            try { quiz = JSON.parse(localStorage.getItem(currentQuizId)); } catch (error) { /* storage unavailable */ }
+            if (!quiz && currentQuizId) {
+                // Not saved in this browser: ask the server for the same quiz, without answer keys.
+                const response = await fetch('/api/quiz/' + encodeURIComponent(currentQuizId), {headers: {'X-Learner-Id': learnerId}});
+                if (response.ok) quiz = await response.json();
+            }
+            if (!quiz) alert('Quiz not found. Generate a new quiz from the Study page.');
             if (quiz) {
                 const questions = quiz.questions;
                 const container = $('quiz'); container.replaceChildren();
@@ -240,9 +248,7 @@
                         showScores(graded.topic_scores);
 
                     } catch (error) {
-                        if (selectedDocument && selectedDocument.id === documentId && currentQuizId === result.quiz_id) {
-                            return;
-                        }
+                        alert(error.message);
                     }
                 };
 
@@ -291,7 +297,7 @@
         let label = document.getElementById("question-total");
         label.textContent = correct + " / " + total;
 
-        let score = (correct / total) * 100;
+        let score = Math.round((correct / total) * 100);
 
         const progressBar = document.querySelector('.radial-progress');
         setMainScore(progressBar, score);

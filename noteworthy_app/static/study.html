@@ -82,6 +82,7 @@
     <input id="question" type="text" placeholder="What does the document say about…?">
     <button id="ask" disabled>Find answer</button>
     <p id="answer" aria-live="polite"></p>
+    <div id="sources" class="muted"></div>
   </section>
 </main>
 
@@ -199,7 +200,9 @@
       const response = await fetch('/api/documents');
       if (!response.ok) throw new Error('Could not load your documents.');
       const mine = myDocumentIds();
-      renderDocuments(((await response.json()).documents || []).filter(item => mine.has(item.id)));
+      const items = (await response.json()).documents || [];
+      // Logged in: the server already returns only this student's documents.
+      renderDocuments((await window.accountState) ? items : items.filter(item => mine.has(item.id)));
 
       if (!selectedDocument) {
         let savedId;

@@ -21,10 +21,10 @@
       border: 2px solid #000000;
     }
     .message-border {grid-area: 2 / 6 / 3 / 8;}
-    .input-box { grid-area: 3 / 6 / 7 / 8; }
+    .input-box { grid-area: 3 / 6 / 8 / 8; }
     .noteworthy-corner { grid-area: 9 / 8 / 10 / 10; }
     .confirm-box {
-      grid-area: 7 / 6 / 8 / 8;
+      grid-area: 8 / 6 / 9 / 8;
       display: grid; place-items: center;
     }
 
@@ -56,14 +56,16 @@
       <h1>Sign Up</h1>
     </div>
     <div class="input-box">
-        <label class="custom-input-label" for="field">First Name*</label>
-        <input class="custom-input" id="field" name="field" type="text">
-        <label class="custom-input-label" for="field" style="margin-top:12px">Last Name*</label>
-        <input class="custom-input" id="field" name="field" type="text">
-        <label class="custom-input-label" for="field" style="margin-top:12px">Email*</label>
-        <input class="custom-input" id="field" name="field" type="email">
-        <label class="custom-input-label" for="field" style="margin-top:12px">Password*</label>
-        <input class="custom-input" id="field" name="field" type="password" placeholder="Must be 8 or more characters">
+        <label class="custom-input-label" for="first-name">First Name*</label>
+        <input class="custom-input" id="first-name" name="first-name" type="text" autocomplete="given-name">
+        <label class="custom-input-label" for="last-name" style="margin-top:12px">Last Name*</label>
+        <input class="custom-input" id="last-name" name="last-name" type="text" autocomplete="family-name">
+        <label class="custom-input-label" for="email" style="margin-top:12px">Email*</label>
+        <input class="custom-input" id="email" name="email" type="email" autocomplete="email">
+        <label class="custom-input-label" for="password" style="margin-top:12px">Password*</label>
+        <input class="custom-input" id="password" name="password" type="password" autocomplete="new-password" placeholder="Must be 8 or more characters">
+        <label class="custom-input-label" for="class-code" style="margin-top:12px">Class Code*</label>
+        <input class="custom-input" id="class-code" name="class-code" type="text" autocomplete="off" placeholder="From your instructor">
         <label style="margin-top:18px"></label>
         <label id="status" style="margin-top:24px"></label>
     </div>
@@ -97,26 +99,19 @@ function warningMessage(message) {
 }
 
 signUp.onclick = async () => {
-    let credentials = {}
-    document.querySelectorAll('input').forEach(item => {
-        if (item.value.trim() === '') {
-            warningMessage("The " + item.type + " is empty!");
-            return;
-        } else {
-            credentials[item.type] = item.value;
-        }
-    });
+    const value = id => document.getElementById(id).value.trim();
+    const email = value("email");
+    const password = document.getElementById("password").value;
+    const classCode = value("class-code");
+    if (!value("first-name") || !value("last-name") || !email || !password || !classCode) {
+        warningMessage("Fill in every field marked with *.");
+        return;
+    }
 
     try {
-        // Accounts are not fully implemented across the AI Study companion, so this section is blanked out.
-        /*
-        const account = await api('/api/signup', {email: credentials.email, password: credentials.password, class_code: ""});
-        if (account) {
-            window.location.href = "./dashboard.html?account=" + account.email;
-        }
-        */
+        // Signing up also logs the student in.
+        await api('/api/signup', {email, password, class_code: classCode});
         window.location.href = "./dashboard.html";
-
     } catch(error) {
         warningMessage(error.message);
     }

@@ -65,10 +65,10 @@
       <h1>Login</h1>
     </div>
     <div class="input-box">
-        <label class="custom-input-label" for="field">Email</label>
-        <input class="custom-input" id="field" name="field" type="email">
-        <label class="custom-input-label" for="field" style="margin-top:12px">Password</label>
-        <input class="custom-input" id="field" name="field" type="password">
+        <label class="custom-input-label" for="email">Email</label>
+        <input class="custom-input" id="email" name="email" type="email" autocomplete="email">
+        <label class="custom-input-label" for="password" style="margin-top:12px">Password</label>
+        <input class="custom-input" id="password" name="password" type="password" autocomplete="current-password">
         <label style="margin-top:18px"></label>
         <label id="status"></label>
     </div>
@@ -102,31 +102,24 @@ function warningMessage(message) {
 }
 
 signIn.onclick = async () => {
-
-    let credentials = {}
-    document.querySelectorAll('input').forEach(item => {
-        if (item.value.trim() === '') {
-            warningMessage("The " + item.type + " is empty!");
-            return;
-        } else {
-            credentials[item.type] = item.value;
-        }
-    });
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    if (!email || !password) {
+        warningMessage("Enter your email and password.");
+        return;
+    }
 
     try {
-        // Accounts are not fully implemented across the AI Study companion, so this section is blanked out.
-        /*
-        const account = await api('/api/login', credentials);
-        if (account) {
-            window.location.href = "./dashboard.html?account=" + account.email;
-        }
-        */
+        await api('/api/login', {email, password});
         window.location.href = "./dashboard.html";
-
     } catch(error) {
         warningMessage(error.message);
     }
 }
+
+document.getElementById("password").addEventListener("keydown", event => {
+    if (event.key === "Enter") signIn.click();
+});
 
 
 
