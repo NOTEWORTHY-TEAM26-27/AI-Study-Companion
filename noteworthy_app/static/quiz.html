@@ -142,10 +142,10 @@
       return data;
     }
 
-    function quizNotFound() {
+    function quizNotFound(text = 'Quiz not found. Generate a new quiz from the Study page.') {
         const container = $('quiz'); container.replaceChildren();
         const message = document.createElement('p');
-        message.textContent = 'Quiz not found. Generate a new quiz from the Study page.';
+        message.textContent = text;
         const back = document.createElement('a'); back.href = './study.html'; back.textContent = 'Back to Study';
         container.append(message, back);
     }
@@ -162,6 +162,9 @@
                 const response = await fetch('/api/quiz/' + encodeURIComponent(currentQuizId), {headers: {'X-Learner-Id': learnerId}});
                 if (response.status === 401) { location.replace('login.html'); return; }
                 if (response.ok) quiz = await response.json();
+                else if (response.status !== 404 && response.status !== 400) {
+                    quizNotFound('Could not load the quiz. Try again in a minute.'); return;
+                }
             }
             if (!quiz || !quiz.questions || !quiz.questions.length) { quizNotFound(); return; }
             if (quiz) {
@@ -242,6 +245,9 @@
                 if (totalQuestions === 1) { next.hidden = true; submit.hidden = false; }
 
                 submit.onclick = async () => {
+                    // One submission at a time: a double click must not grade twice.
+                    if (submit.disabled) return;
+                    submit.disabled = true;
                     const answers = readers.map(read => read());
                     try {
                         const graded = await api('/api/quiz/submit', {quiz_id: quiz.quiz_id, learner_id: learnerId, answers});
@@ -250,11 +256,8 @@
                             const note = document.createElement('p');
                             note.textContent = `${item.correct ? 'Correct' : `Answer: ${[].concat(item.expected_answer).join(', ')}`} · ${item.source_id}, page ${item.page}`;
                             container.children[graded.results.indexOf(item)].append(note);
-                            if (container.children[graded.results.indexOf(item)].id == `q${totalQuestions - 1}`) {
-                                continue;
-                            } else {
-                                container.children[graded.results.indexOf(item)].hidden = !container.children[graded.results.indexOf(item)].hidden;
-                            }
+                            // Show every question with its answer.
+                            container.children[graded.results.indexOf(item)].hidden = false;
                         }
 
                         document.querySelectorAll('input[type="radio"]').forEach(radio => {
@@ -268,7 +271,12 @@
                         showScores(graded.topic_scores);
 
                     } catch (error) {
-                        if (error.status === 401) { location.replace('login.html'); return; }
+                        submit.disabled = false;
+                        // Keep the answers on the page so the student can submit again.
+                        if (error.status === 401) {
+                            alert('Your session ended. Log in again in another tab, then press Submit again.');
+                            return;
+                        }
                         alert(error.message);
                     }
                 };
@@ -278,7 +286,8 @@
 
             }
     } catch (error) {
-      return;
+      // For example the server could not be reached: say so instead of leaving an empty page.
+      quizNotFound('Could not load the quiz. Try again in a minute.');
     }
     }
 
@@ -312,7 +321,7 @@
 
     function results(correct, total) {
         let results = document.getElementById("results");
-        results.hidden = !results.hidden;
+        results.hidden = false;
         let resultInfo = document.getElementById("result-info");
 
         let label = document.getElementById("question-total");
@@ -323,7 +332,7 @@
         const progressBar = document.querySelector('.radial-progress');
         setMainScore(progressBar, score);
 
-        const seconds = startedAt ? Math.round((Date.now() - startedAt) / 1000) : 0;
+        const seconds = startedAt ? Math.max(0, Math.round((Date.now() - startedAt) / 1000)) : 0;
         $("quiz-time").textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
         $("endQuiz").disabled = false;
     }

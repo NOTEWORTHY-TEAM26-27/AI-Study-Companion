@@ -108,6 +108,12 @@ class ServerTests(unittest.TestCase):
                 self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
                 self.assertEqual(body, content)
 
+    def test_api_replies_are_never_cached(self):
+        for path in ["/api/documents", "/api/me", "/api/quiz/missing"]:
+            with self.subTest(path=path):
+                _, headers, _ = self.page(path)
+                self.assertEqual(headers["Cache-Control"], "no-store")
+
     def test_pages_scripts_styles_and_images_are_served_with_their_types(self):
         folder = self.static_folder()
         files = {

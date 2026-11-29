@@ -87,6 +87,8 @@
   fileInput.addEventListener('change', () => {
         if (fileInput.files.length > 0) {
             const uploadedFile = fileInput.files[0];
+            // Clear the picker so choosing the same file again (to retry) still uploads.
+            fileInput.value = '';
             uploadFile(uploadedFile);
         }
   });

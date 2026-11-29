@@ -160,7 +160,8 @@
       currentQuizId = null;
     }
     selectedDocument = uploadedDocument;
-    $("selected").textContent = selectedDocument.name;
+    const sameName = storedDocuments.filter(item => item.name === selectedDocument.name).length > 1;
+    $("selected").textContent = selectedDocument.name + (sameName && selectedDocument.id ? ` (ID ${selectedDocument.id.slice(0, 6)})` : '');
     try { localStorage.setItem(SELECTED_DOCUMENT_KEY, uploadedDocument.id); } catch (error) { /* this session only */ }
 
     $('ask').disabled = askBusy;
