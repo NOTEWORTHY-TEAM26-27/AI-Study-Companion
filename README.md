@@ -41,7 +41,7 @@ The AI Study Companion will explore features such as:
 ## Project Status
 
 One app runs locally, in Docker, and
-on staging at <https://143-244-212-41.sslip.io>. Prototype integration
+on staging at <https://104-248-177-95.sslip.io>. Prototype integration
 ([SCRUM-56](https://noteworthy-uta.atlassian.net/browse/SCRUM-56)) is still in
 progress: the app now has embedding search from the Sprint 1 RAG test (see
 Passage search) and the question generator from `research/question_generation`
@@ -520,7 +520,7 @@ Git history, `.env`, uploads, tests, and development tooling are excluded.
 
 ## Staging and deploy
 
-Staging runs at <https://143-244-212-41.sslip.io> on one DigitalOcean Droplet,
+Staging runs at <https://104-248-177-95.sslip.io> on one DigitalOcean Droplet,
 using `compose.yaml` plus `compose.staging.yaml` (the app, PostgreSQL, and Caddy
 for HTTPS).
 `GET /health` should return `{"status": "ok"}`.
@@ -532,7 +532,7 @@ for HTTPS).
   pulls `main`, rebuilds, restarts, and waits for `/health`:
 
   ```bash
-  ssh deploy@143.244.212.41
+  ssh deploy@104.248.177.95
   cd ~/noteworthy && ./scripts/deploy_staging.sh
   ```
 

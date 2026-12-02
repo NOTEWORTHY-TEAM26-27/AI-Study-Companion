@@ -4,6 +4,11 @@ One DigitalOcean Droplet runs the app and its PostgreSQL database behind Caddy, 
 provides HTTPS.
 The URL uses sslip.io because the course cannot buy a domain name.
 
+Since 12/02/2026 staging runs on the CSE department's Droplet (4 GB, 2 vCPU, SFO2), at
+https://104-248-177-95.sslip.io. The department pays for it and its lab manager adds SSH keys for root;
+the team logs in as `deploy`. It has no Reserved IP, so the URL changes only if the Droplet is rebuilt.
+The steps below are how it was set up, with the 2 GB server we used before.
+
 ## One-time setup
 
 1. In the DigitalOcean team, create a Droplet: Ubuntu 24.04 LTS, Basic, Regular, 2 GB / 1 vCPU,
