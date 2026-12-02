@@ -41,12 +41,13 @@ The AI Study Companion will explore features such as:
 ## Project Status
 
 One app runs locally, in Docker, and
-on staging at <https://104-248-177-95.sslip.io>. Prototype integration
-([SCRUM-56](https://noteworthy-uta.atlassian.net/browse/SCRUM-56)) is still in
-progress: the app now has embedding search from the Sprint 1 RAG test (see
-Passage search) and the question generator from `research/question_generation`
-(see Question generation). The knowledge graph research code is in `research/`
-but not used by the app yet.
+on staging at <https://104-248-177-95.sslip.io>. It has student accounts with
+login and sign-up pages, PostgreSQL for accounts and quiz history, library, study,
+quiz and results pages, embedding search with cited answers (see Passage search),
+and four-format model questions (see Question generation). Whisper transcription
+is in `transcription_service/` and runs only with the Compose profile
+`transcription`. The knowledge graph research code is in `research/` but not used
+by the app yet.
 
 ## Quiz grading and saved progress (SCRUM-81, SCRUM-83)
 
@@ -120,10 +121,9 @@ This does not award semantic or partial credit or make model calls.
 Accounts are off unless `CLASS_CODE` is set. Without it, the app works as described
 above, with the anonymous learner ID. With it, students sign up with the class code,
 log in, and see only their own documents, quizzes, attempts and scores. The class
-code keeps people outside the class from using model credit. This is the API only;
-the login and sign-up screens come with SCRUM-146. Until they are merged, leave
-`CLASS_CODE` unset on staging: the current page has no login, so with accounts on
-every API call returns 401.
+code keeps people outside the class from using model credit. The login and
+sign-up pages (SCRUM-146) use this API, and staging has run with accounts on
+(`CLASS_CODE` and `COOKIE_SECURE=1` set) since 11/28/2026.
 
 Settings, read when the app starts (Compose passes them through from `.env`):
 
@@ -645,18 +645,9 @@ Processing, and a failed upload shows Failed
 with the reason until the page is reloaded. The page checks the file type and
 the 12 MB limit before uploading. Without `CLASS_CODE` the API is shared by
 everyone who can reach it; with it, each student logs in and sees only their own
-data (see Student accounts). The login screens, OCR, and OneDrive/Canvas import
+data (see Student accounts). OCR and OneDrive/Canvas import
 are not built yet, and uploaded PDFs are not in the database yet. The app has embedding search and four-format model questions, with
 the cloze quiz as fallback; the knowledge graph research is not in the app yet.
-
-Sprint 2 work under SCRUM-11:
-
-- Done: DigitalOcean account (SCRUM-57), Docker and Compose (SCRUM-58), CI
-  (SCRUM-59), staging (SCRUM-61), setup and deploy docs (SCRUM-62), and deploy on
-  merge (SCRUM-79).
-- In review: hosted model switching (SCRUM-60), merged; confirmed once the model
-  key is set on staging.
-- Open: remaining prototype integration (SCRUM-56, John).
 
 ## Continuous integration
 
