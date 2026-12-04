@@ -3,7 +3,7 @@
 # Makes an SSH key that can only run the deploy script on staging and saves it as a GitHub secret.
 set -euo pipefail
 
-server=deploy@143.244.212.41
+server=deploy@104.248.177.95
 repo=NOTEWORTHY-TEAM26-27/AI-Study-Companion
 gh=$(command -v gh || echo "/c/Program Files/GitHub CLI/gh.exe")
 dir=$(mktemp -d)

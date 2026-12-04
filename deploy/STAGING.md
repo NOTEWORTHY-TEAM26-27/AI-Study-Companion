@@ -4,6 +4,11 @@ One DigitalOcean Droplet runs the app and its PostgreSQL database behind Caddy, 
 provides HTTPS.
 The URL uses sslip.io because the course cannot buy a domain name.
 
+Since 12/02/2026 staging runs on the CSE department's Droplet (4 GB, 2 vCPU, SFO2), at
+https://104-248-177-95.sslip.io. The department pays for it and its lab manager adds SSH keys for root;
+the team logs in as `deploy`. It has no Reserved IP, so the URL changes only if the Droplet is rebuilt.
+The steps below are how it was set up, with the 2 GB server we used before.
+
 ## One-time setup
 
 1. In the DigitalOcean team, create a Droplet: Ubuntu 24.04 LTS, Basic, Regular, 2 GB / 1 vCPU,
@@ -24,18 +29,10 @@ The URL uses sslip.io because the course cannot buy a domain name.
    ```
 
    Run the rest as the `deploy` user.
-5. Let the server read the private repository with a read-only deploy key:
+5. Clone the repository. It is public, so HTTPS needs no key:
 
    ```bash
-   ssh-keygen -t ed25519 -N "" -f ~/.ssh/github_deploy
-   cat ~/.ssh/github_deploy.pub
-   ```
-
-   Add the printed key on GitHub: repository Settings, Deploy keys, Add deploy key (leave write access off). Then:
-
-   ```bash
-   printf 'Host github.com\n  IdentityFile ~/.ssh/github_deploy\n' >> ~/.ssh/config
-   git clone git@github.com:NOTEWORTHY-TEAM26-27/AI-Study-Companion.git ~/noteworthy
+   git clone https://github.com/NOTEWORTHY-TEAM26-27/AI-Study-Companion.git ~/noteworthy
    ```
 6. Create the server's `.env` (never commit it):
 
@@ -298,9 +295,9 @@ five cloze multiple-choice questions, and the app log has a warning. A PDF with 
 statements, such as slides that are mostly formulas or diagrams, then shows an error instead. To see it, run
 `docker compose -f compose.yaml -f compose.staging.yaml logs app | grep "model questions\|Question model"`.
 
-## Before the Gate Review (11/30)
+## Before a demo or review
 
-Do this a few days before 11/30, so there is time to fix problems.
+Do this a few days before, so there is time to fix problems.
 
 1. Health: `https://<STAGING_HOST>/health` answers `{"status": "ok"}`.
 2. One full flow on staging: upload a PDF, ask one question, make a quiz, and submit it. The quiz should
